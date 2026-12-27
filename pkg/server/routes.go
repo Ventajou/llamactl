@@ -53,6 +53,8 @@ func SetupRouter(handler *Handler) *chi.Mux {
 
 		r.Get("/config", handler.ConfigHandler())
 
+		r.Get("/system/memory", handler.MemoryHandler())
+
 		// API key management endpoints
 		r.Route("/auth", func(r chi.Router) {
 			r.Route("/keys", func(r chi.Router) {

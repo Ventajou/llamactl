@@ -1,6 +1,7 @@
 // ui/src/components/InstanceList.tsx
 import { useInstances } from '@/contexts/InstancesContext'
 import InstanceCard from '@/components/InstanceCard'
+import { useMemoryStats } from '@/hooks/useMemoryStats'
 import type { Instance } from '@/types/instance'
 import { memo } from 'react'
 
@@ -13,6 +14,12 @@ const MemoizedInstanceCard = memo(InstanceCard)
 
 function InstanceList({ editInstance }: InstanceListProps) {
   const { instances, loading, error, startInstance, stopInstance, deleteInstance } = useInstances()
+  const { stats: memoryStats } = useMemoryStats()
+  const rssByName = new Map(
+    (memoryStats?.instances ?? [])
+      .filter((entry) => entry.available && entry.rss_bytes !== null)
+      .map((entry) => [entry.name, entry.rss_bytes as number]),
+  )
 
   if (loading) {
     return (
@@ -60,6 +67,7 @@ function InstanceList({ editInstance }: InstanceListProps) {
             stopInstance={() => { void stopInstance(instance.name) }}
             deleteInstance={() => { void deleteInstance(instance.name) }}
             editInstance={editInstance}
+            rssBytes={rssByName.get(instance.name)}
           />
         ))}
       </div>

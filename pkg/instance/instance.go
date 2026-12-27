@@ -295,6 +295,16 @@ func (i *Instance) ShouldTimeout() bool {
 	return i.proxy.shouldTimeout()
 }
 
+// MemoryUsage returns the RSS of the backend process tree, or false when
+// unavailable (not running, Docker, or remote — remote instances have no
+// local process).
+func (i *Instance) MemoryUsage() (uint64, bool) {
+	if i.process == nil {
+		return 0, false
+	}
+	return i.process.memoryUsage()
+}
+
 // GetInflightRequests returns the current number of inflight requests
 func (i *Instance) GetInflightRequests() int32 {
 	if i.proxy == nil {

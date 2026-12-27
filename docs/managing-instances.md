@@ -22,6 +22,10 @@ For Web UI access:
 2. Enter your Management API Key
 3. Bearer token is stored in the browser's `localStorage` until you log out
 
+### Memory Usage
+
+Running instances show their resident set size (RSS) — the backend process tree's memory, including loaded models and KV cache — on the instance card, refreshed every 30 seconds. The System Information dialog shows host RAM totals (total / used / available) and a per-instance table. Memory is only reported for locally running, non-Docker instances; Docker and remote instances show no figure.
+
 ### Theme Support
 
 - Switch between light and dark themes

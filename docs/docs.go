@@ -1732,6 +1732,34 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/v1/system/memory": {
+            "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Returns host RAM totals and the resident set size of each\ninstance's backend process tree. RSS is null for instances\nthat are not running, run in Docker, or live on a remote node.",
+                "tags": [
+                    "System"
+                ],
+                "summary": "Get host and instance memory usage",
+                "responses": {
+                    "200": {
+                        "description": "Host and instance memory usage",
+                        "schema": {
+                            "$ref": "#/definitions/server.MemoryStats"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/version": {
             "get": {
                 "security": [
@@ -2424,6 +2452,12 @@ const docTemplate = `{
                             "type": "string"
                         }
                     },
+                    "413": {
+                        "description": "Request body exceeds the configured limit",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
@@ -2753,6 +2787,23 @@ const docTemplate = `{
                 }
             }
         },
+        "server.InstanceMemory": {
+            "type": "object",
+            "properties": {
+                "available": {
+                    "type": "boolean"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "rss_bytes": {
+                    "type": "integer"
+                },
+                "status": {
+                    "type": "string"
+                }
+            }
+        },
         "server.InstancePermissionSpec": {
             "type": "object",
             "properties": {
@@ -2852,6 +2903,20 @@ const docTemplate = `{
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/server.JobResponse"
+                    }
+                }
+            }
+        },
+        "server.MemoryStats": {
+            "type": "object",
+            "properties": {
+                "host": {
+                    "$ref": "#/definitions/sysinfo.HostMemory"
+                },
+                "instances": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/server.InstanceMemory"
                     }
                 }
             }
@@ -2957,6 +3022,23 @@ const docTemplate = `{
                 },
                 "sub": {
                     "type": "string"
+                }
+            }
+        },
+        "sysinfo.HostMemory": {
+            "type": "object",
+            "properties": {
+                "available_bytes": {
+                    "type": "integer"
+                },
+                "total_bytes": {
+                    "type": "integer"
+                },
+                "used_bytes": {
+                    "type": "integer"
+                },
+                "used_percent": {
+                    "type": "number"
                 }
             }
         }

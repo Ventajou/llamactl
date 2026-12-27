@@ -388,4 +388,50 @@ afterEach(() => {
       expect(screen.getByTitle('Stop instance')).not.toBeDisabled()
     })
   })
+
+  describe('Memory badge', () => {
+    it('shows formatted RSS for a running instance', () => {
+      render(
+        <InstanceCard
+          instance={runningInstance}
+          startInstance={mockStartInstance}
+          stopInstance={mockStopInstance}
+          deleteInstance={mockDeleteInstance}
+          editInstance={mockEditInstance}
+          rssBytes={4 * 1024 * 1024 * 1024 + 200 * 1024 * 1024}
+        />
+      )
+
+      expect(screen.getByTestId('instance-memory-badge')).toHaveTextContent('4.2 GB')
+    })
+
+    it('hides the badge when no RSS is available', () => {
+      render(
+        <InstanceCard
+          instance={runningInstance}
+          startInstance={mockStartInstance}
+          stopInstance={mockStopInstance}
+          deleteInstance={mockDeleteInstance}
+          editInstance={mockEditInstance}
+        />
+      )
+
+      expect(screen.queryByTestId('instance-memory-badge')).not.toBeInTheDocument()
+    })
+
+    it('hides the badge for stopped instances even with RSS data', () => {
+      render(
+        <InstanceCard
+          instance={stoppedInstance}
+          startInstance={mockStartInstance}
+          stopInstance={mockStopInstance}
+          deleteInstance={mockDeleteInstance}
+          editInstance={mockEditInstance}
+          rssBytes={1024 * 1024 * 1024}
+        />
+      )
+
+      expect(screen.queryByTestId('instance-memory-badge')).not.toBeInTheDocument()
+    })
+  })
 })

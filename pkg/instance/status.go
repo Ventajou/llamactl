@@ -33,6 +33,14 @@ var statusToName = map[Status]string{
 	ShuttingDown: "shutting_down",
 }
 
+// String returns the wire name of the status (e.g. "running").
+func (s Status) String() string {
+	if name, ok := statusToName[s]; ok {
+		return name
+	}
+	return "stopped"
+}
+
 // Status enum JSON marshaling methods
 func (s Status) MarshalJSON() ([]byte, error) {
 	name, ok := statusToName[s]

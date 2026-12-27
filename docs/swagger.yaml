@@ -193,6 +193,17 @@ definitions:
       restart_delay:
         type: integer
     type: object
+  server.InstanceMemory:
+    properties:
+      available:
+        type: boolean
+      name:
+        type: string
+      rss_bytes:
+        type: integer
+      status:
+        type: string
+    type: object
   server.InstancePermissionSpec:
     properties:
       can_evict:
@@ -258,6 +269,15 @@ definitions:
       jobs:
         items:
           $ref: '#/definitions/server.JobResponse'
+        type: array
+    type: object
+  server.MemoryStats:
+    properties:
+      host:
+        $ref: '#/definitions/sysinfo.HostMemory'
+      instances:
+        items:
+          $ref: '#/definitions/server.InstanceMemory'
         type: array
     type: object
   server.NodeHealthResponse:
@@ -327,6 +347,17 @@ definitions:
         type: string
       sub:
         type: string
+    type: object
+  sysinfo.HostMemory:
+    properties:
+      available_bytes:
+        type: integer
+      total_bytes:
+        type: integer
+      used_bytes:
+        type: integer
+      used_percent:
+        type: number
     type: object
 info:
   contact: {}
@@ -1447,6 +1478,26 @@ paths:
       summary: Check the health of a specific node
       tags:
       - Nodes
+  /api/v1/system/memory:
+    get:
+      description: |-
+        Returns host RAM totals and the resident set size of each
+        instance's backend process tree. RSS is null for instances
+        that are not running, run in Docker, or live on a remote node.
+      responses:
+        "200":
+          description: Host and instance memory usage
+          schema:
+            $ref: '#/definitions/server.MemoryStats'
+        "500":
+          description: Internal Server Error
+          schema:
+            type: string
+      security:
+      - ApiKeyAuth: []
+      summary: Get host and instance memory usage
+      tags:
+      - System
   /api/v1/version:
     get:
       description: Returns the version of the llamactl command
@@ -1897,6 +1948,10 @@ paths:
             type: string
         "404":
           description: Instance does not exist
+          schema:
+            type: string
+        "413":
+          description: Request body exceeds the configured limit
           schema:
             type: string
         "500":
