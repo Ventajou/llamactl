@@ -49,7 +49,7 @@ describe('API Error Handling', () => {
   it('fetches host and instance memory stats', async () => {
     const payload = {
       host: { total_bytes: 16 * 1024 ** 3, available_bytes: 8 * 1024 ** 3, used_bytes: 8 * 1024 ** 3, used_percent: 50 },
-      instances: [{ name: 'test', status: 'running', rss_bytes: 1024 ** 3, available: true }],
+      instances: [{ name: 'test', status: 'running', rss_bytes: 1024 ** 3, available: true, stats: { prompt_toks_per_sec: 10, generation_toks_per_sec: 20, available: true } }],
     }
     mockFetch.mockResolvedValue(new Response(JSON.stringify(payload), { status: 200 }))
 
@@ -57,6 +57,7 @@ describe('API Error Handling', () => {
 
     expect(result.host.total_bytes).toBe(16 * 1024 ** 3)
     expect(result.instances[0].rss_bytes).toBe(1024 ** 3)
+    expect(result.instances[0].stats?.generation_toks_per_sec).toBe(20)
     expect(mockFetch).toHaveBeenCalledWith(
       expect.stringMatching(/^https?:\/\/[^/]+\/api\/v1\/system\/memory$/),
       expect.any(Object)

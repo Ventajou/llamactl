@@ -20,6 +20,11 @@ function InstanceList({ editInstance }: InstanceListProps) {
       .filter((entry) => entry.available && entry.rss_bytes !== null)
       .map((entry) => [entry.name, entry.rss_bytes as number]),
   )
+  const statsByName = new Map(
+    (memoryStats?.instances ?? [])
+      .filter((entry) => entry.stats?.available)
+      .map((entry) => [entry.name, entry.stats!]),
+  )
 
   if (loading) {
     return (
@@ -68,6 +73,7 @@ function InstanceList({ editInstance }: InstanceListProps) {
             deleteInstance={() => { void deleteInstance(instance.name) }}
             editInstance={editInstance}
             rssBytes={rssByName.get(instance.name)}
+            stats={statsByName.get(instance.name)}
           />
         ))}
       </div>

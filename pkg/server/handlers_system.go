@@ -1,11 +1,14 @@
 package server
 
 import (
+	"context"
 	"fmt"
 	"llamactl/pkg/config"
 	"llamactl/pkg/instance"
+	"llamactl/pkg/stats"
 	"llamactl/pkg/sysinfo"
 	"net/http"
+	"time"
 )
 
 // VersionHandler godoc
@@ -97,12 +100,15 @@ func newConfigResponse(cfg *config.AppConfig) ConfigResponse {
 
 // InstanceMemory is the per-instance memory entry in a MemoryStats
 // response. RSSBytes is null when usage is unavailable (not running,
-// Docker, or remote).
+// Docker, or remote). Stats is null when tok/s rates are unavailable
+// (not running, MLX/custom backend, metrics endpoint unreachable, or
+// no baseline sample yet).
 type InstanceMemory struct {
-	Name      string  `json:"name"`
-	Status    string  `json:"status"`
-	RSSBytes  *uint64 `json:"rss_bytes"`
-	Available bool    `json:"available"`
+	Name      string      `json:"name"`
+	Status    string      `json:"status"`
+	RSSBytes  *uint64     `json:"rss_bytes"`
+	Available bool        `json:"available"`
+	Stats     *stats.Rate `json:"stats"`
 }
 
 // MemoryStats is the response of GET /api/v1/system/memory: host RAM plus
@@ -112,16 +118,20 @@ type MemoryStats struct {
 	Instances []InstanceMemory   `json:"instances"`
 }
 
-// buildMemoryStats assembles a MemoryStats from the given instances and
-// host snapshot. It is a pure function so the mapping (including the
-// unavailable cases) can be unit-tested without a live process.
-func buildMemoryStats(instances []*instance.Instance, host sysinfo.HostMemory) MemoryStats {
+// buildMemoryStats assembles a MemoryStats from the given instances,
+// host snapshot, and per-instance tok/s rates. It is a pure function so
+// the mapping (including the unavailable cases) can be unit-tested
+// without a live process.
+func buildMemoryStats(instances []*instance.Instance, host sysinfo.HostMemory, rates map[string]stats.Rate) MemoryStats {
 	stats := MemoryStats{Host: host, Instances: make([]InstanceMemory, 0, len(instances))}
 	for _, inst := range instances {
 		entry := InstanceMemory{Name: inst.Name, Status: inst.GetStatus().String()}
 		if rss, ok := inst.MemoryUsage(); ok {
 			entry.RSSBytes = &rss
 			entry.Available = true
+		}
+		if rate, ok := rates[inst.Name]; ok && rate.Available {
+			entry.Stats = &rate
 		}
 		stats.Instances = append(stats.Instances, entry)
 	}
@@ -131,8 +141,11 @@ func buildMemoryStats(instances []*instance.Instance, host sysinfo.HostMemory) M
 // MemoryHandler godoc
 // @Summary Get host and instance memory usage
 // @Description Returns host RAM totals and the resident set size of each
-// @Description instance's backend process tree. RSS is null for instances
-// @Description that are not running, run in Docker, or live on a remote node.
+// @Description instance's backend process tree, plus prompt/generation
+// @Description tok/s rates scraped from each running llama.cpp or vLLM
+// @Description instance's /metrics endpoint. RSS is null for instances
+// @Description that are not running, run in Docker, or live on a remote
+// @Description node; stats is null until a baseline sample exists.
 // @Tags System
 // @Security ApiKeyAuth
 // @Produces application/json
@@ -153,7 +166,27 @@ func (h *Handler) MemoryHandler() http.HandlerFunc {
 			return
 		}
 
-		writeJSON(w, http.StatusOK, buildMemoryStats(instances, host))
+		rates := make(map[string]stats.Rate, len(instances))
+		keep := make(map[string]struct{}, len(instances))
+		for _, inst := range instances {
+			keep[inst.Name] = struct{}{}
+			baseURL, backend, apiKey, ok := inst.StatsTarget()
+			if !ok {
+				continue
+			}
+			ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+			counters, scrapeErr := stats.Scrape(ctx, nil, baseURL, backend, apiKey)
+			cancel()
+			if scrapeErr != nil {
+				continue
+			}
+			if rate := h.statsTracker.Update(inst.Name, counters, time.Now()); rate.Available {
+				rates[inst.Name] = rate
+			}
+		}
+		h.statsTracker.Prune(keep)
+
+		writeJSON(w, http.StatusOK, buildMemoryStats(instances, host, rates))
 	}
 }
 

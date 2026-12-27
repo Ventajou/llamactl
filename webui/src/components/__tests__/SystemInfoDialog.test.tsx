@@ -28,8 +28,11 @@ describe('SystemInfoDialog - Host Memory', () => {
         used_percent: 50,
       },
       instances: [
-        { name: 'running-one', status: 'running', rss_bytes: 4 * 1024 ** 3, available: true },
-        { name: 'stopped-one', status: 'stopped', rss_bytes: null, available: false },
+        {
+          name: 'running-one', status: 'running', rss_bytes: 4 * 1024 ** 3, available: true,
+          stats: { prompt_toks_per_sec: 12.34, generation_toks_per_sec: 45.67, available: true },
+        },
+        { name: 'stopped-one', status: 'stopped', rss_bytes: null, available: false, stats: null },
       ],
     })
   })
@@ -45,6 +48,8 @@ describe('SystemInfoDialog - Host Memory', () => {
     const table = await screen.findByTestId('instance-memory-table')
     expect(table).toHaveTextContent('running-one')
     expect(table).toHaveTextContent('4.0 GB')
+    expect(table).toHaveTextContent('12.3')
+    expect(table).toHaveTextContent('45.7')
     expect(table).toHaveTextContent('stopped-one')
     expect(table).toHaveTextContent('—')
   })

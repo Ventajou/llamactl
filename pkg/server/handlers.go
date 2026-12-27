@@ -10,6 +10,7 @@ import (
 	"llamactl/pkg/instance"
 	"llamactl/pkg/manager"
 	"llamactl/pkg/models"
+	"llamactl/pkg/stats"
 	"llamactl/pkg/validation"
 	"log"
 	"net/http"
@@ -135,6 +136,7 @@ type Handler struct {
 	authStore       database.AuthStore
 	authMiddleware  *APIAuthMiddleware
 	oidc            *OIDCService
+	statsTracker    *stats.Tracker
 
 	// startMu serializes the evict→start critical section in
 	// ensureInstanceRunning. Group quotas are check-then-act; without this,
@@ -155,8 +157,9 @@ func NewHandler(im manager.InstanceManager, mm *models.Manager, cfg config.AppCo
 		httpClient: &http.Client{
 			Timeout: 30 * time.Second,
 		},
-		authStore: authStore,
-		oidc:      oidcService,
+		authStore:    authStore,
+		oidc:         oidcService,
+		statsTracker: stats.NewTracker(),
 	}
 	middleware, err := NewAPIAuthMiddleware(cfg.Auth, authStore)
 	if err != nil {

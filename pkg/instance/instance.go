@@ -305,6 +305,37 @@ func (i *Instance) MemoryUsage() (uint64, bool) {
 	return i.process.memoryUsage()
 }
 
+// StatsTarget returns the base URL, backend type, and API key for
+// scraping a running local instance's /metrics endpoint. ok is false
+// when the instance is not running, is remote, or its backend has no
+// metrics endpoint (MLX, custom).
+func (i *Instance) StatsTarget() (baseURL string, backendType backends.BackendType, apiKey string, ok bool) {
+	if i.IsRemote() || !i.IsRunning() {
+		return "", "", "", false
+	}
+	opts := i.GetOptions()
+	if opts == nil || i.GetPort() == 0 {
+		return "", "", "", false
+	}
+	switch opts.BackendOptions.BackendType {
+	case backends.BackendTypeLlamaCpp:
+		if opts.BackendOptions.LlamaServerOptions != nil {
+			apiKey = opts.BackendOptions.LlamaServerOptions.APIKey
+		}
+	case backends.BackendTypeVllm:
+		if opts.BackendOptions.VllmServerOptions != nil && len(opts.BackendOptions.VllmServerOptions.APIKey) > 0 {
+			apiKey = opts.BackendOptions.VllmServerOptions.APIKey[0]
+		}
+	default:
+		return "", "", "", false
+	}
+	host := i.GetHost()
+	if host == "" || host == "0.0.0.0" || host == "::" {
+		host = "127.0.0.1"
+	}
+	return fmt.Sprintf("http://%s:%d", host, i.GetPort()), opts.BackendOptions.BackendType, apiKey, true
+}
+
 // GetInflightRequests returns the current number of inflight requests
 func (i *Instance) GetInflightRequests() int32 {
 	if i.proxy == nil {

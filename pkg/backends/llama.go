@@ -372,6 +372,15 @@ func (o *LlamaServerOptions) BuildCommandArgs() []string {
 	// Append extra args at the end
 	args = append(args, convertExtraArgsToFlags(o.ExtraArgs)...)
 
+	// llamactl scrapes /metrics for tok/s stats, which llama-server only
+	// serves with --metrics. Enable it unless the user already set it
+	// (via the Metrics field or an extra arg).
+	if !o.Metrics {
+		if _, set := o.ExtraArgs["metrics"]; !set {
+			args = append(args, "--metrics")
+		}
+	}
+
 	return args
 }
 

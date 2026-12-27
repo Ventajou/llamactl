@@ -1739,7 +1739,7 @@ const docTemplate = `{
                         "ApiKeyAuth": []
                     }
                 ],
-                "description": "Returns host RAM totals and the resident set size of each\ninstance's backend process tree. RSS is null for instances\nthat are not running, run in Docker, or live on a remote node.",
+                "description": "Returns host RAM totals and the resident set size of each\ninstance's backend process tree, plus prompt/generation\ntok/s rates scraped from each running llama.cpp or vLLM\ninstance's /metrics endpoint. RSS is null for instances\nthat are not running, run in Docker, or live on a remote\nnode; stats is null until a baseline sample exists.",
                 "tags": [
                     "System"
                 ],
@@ -2799,6 +2799,9 @@ const docTemplate = `{
                 "rss_bytes": {
                     "type": "integer"
                 },
+                "stats": {
+                    "$ref": "#/definitions/stats.Rate"
+                },
                 "status": {
                     "type": "string"
                 }
@@ -3022,6 +3025,20 @@ const docTemplate = `{
                 },
                 "sub": {
                     "type": "string"
+                }
+            }
+        },
+        "stats.Rate": {
+            "type": "object",
+            "properties": {
+                "available": {
+                    "type": "boolean"
+                },
+                "generation_toks_per_sec": {
+                    "type": "number"
+                },
+                "prompt_toks_per_sec": {
+                    "type": "number"
                 }
             }
         },

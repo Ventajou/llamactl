@@ -201,6 +201,8 @@ definitions:
         type: string
       rss_bytes:
         type: integer
+      stats:
+        $ref: '#/definitions/stats.Rate'
       status:
         type: string
     type: object
@@ -347,6 +349,15 @@ definitions:
         type: string
       sub:
         type: string
+    type: object
+  stats.Rate:
+    properties:
+      available:
+        type: boolean
+      generation_toks_per_sec:
+        type: number
+      prompt_toks_per_sec:
+        type: number
     type: object
   sysinfo.HostMemory:
     properties:
@@ -1482,8 +1493,11 @@ paths:
     get:
       description: |-
         Returns host RAM totals and the resident set size of each
-        instance's backend process tree. RSS is null for instances
-        that are not running, run in Docker, or live on a remote node.
+        instance's backend process tree, plus prompt/generation
+        tok/s rates scraped from each running llama.cpp or vLLM
+        instance's /metrics endpoint. RSS is null for instances
+        that are not running, run in Docker, or live on a remote
+        node; stats is null until a baseline sample exists.
       responses:
         "200":
           description: Host and instance memory usage
