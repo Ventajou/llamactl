@@ -12,6 +12,8 @@ import (
 	"runtime"
 	"sync"
 	"time"
+
+	"llamactl/pkg/sysinfo"
 )
 
 // process manages the OS process lifecycle for a local instance.
@@ -261,6 +263,29 @@ func (p *process) restart() error {
 
 	// Start the process
 	return p.start()
+}
+
+// memoryUsage returns the RSS of the backend process tree, or false when
+// usage is unavailable: the instance is not running, the process has no
+// PID yet, or the backend runs in Docker (the PID is the docker client,
+// not the container, so its RSS says nothing about the model).
+func (p *process) memoryUsage() (uint64, bool) {
+	p.mu.RLock()
+	cmd := p.cmd
+	p.mu.RUnlock()
+
+	if !p.instance.IsRunning() || cmd == nil || cmd.Process == nil {
+		return 0, false
+	}
+	if p.instance.getCommand() == "docker" {
+		return 0, false
+	}
+
+	rss, err := sysinfo.ProcessRSS(int32(cmd.Process.Pid))
+	if err != nil {
+		return 0, false
+	}
+	return rss, true
 }
 
 // waitForHealthy waits for the process to become healthy

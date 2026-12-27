@@ -3,12 +3,13 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import type { Instance } from "@/types/instance";
-import { Edit, ExternalLink, FileText, Play, Square, Trash2, MoreHorizontal, Download, Boxes, Layers } from "lucide-react";
+import { Edit, ExternalLink, FileText, Play, Square, Trash2, MoreHorizontal, Download, Boxes, Layers, MemoryStick } from "lucide-react";
 import LogsDialog from "@/components/LogDialog";
 import ModelsDialog from "@/components/ModelsDialog";
 import HealthBadge from "@/components/HealthBadge";
 import BackendBadge from "@/components/BackendBadge";
 import { useState, useEffect } from "react";
+import { formatBytes } from "@/lib/utils";
 import { useInstanceHealth } from "@/hooks/useInstanceHealth";
 import { instancesApi, llamaCppApi, type Model } from "@/lib/api";
 
@@ -18,6 +19,9 @@ interface InstanceCardProps {
   stopInstance: (name: string) => void;
   deleteInstance: (name: string) => void;
   editInstance: (instance: Instance) => void;
+  // Resident set size of the backend process tree; undefined when
+  // unavailable (not running, Docker, or remote)
+  rssBytes?: number;
 }
 
 function InstanceCard({
@@ -26,6 +30,7 @@ function InstanceCard({
   stopInstance,
   deleteInstance,
   editInstance,
+  rssBytes,
 }: InstanceCardProps) {
   const [isLogsOpen, setIsLogsOpen] = useState(false);
   const [isModelsOpen, setIsModelsOpen] = useState(false);
@@ -133,6 +138,12 @@ function InstanceCard({
                 customName={(instance.options?.backend_options as Record<string, unknown> | undefined)?.name as string | undefined}
               />
               {running && <HealthBadge health={health} />}
+              {running && rssBytes !== undefined && (
+                <Badge variant="outline" className="text-xs" data-testid="instance-memory-badge" title="Resident set size of the backend process">
+                  <MemoryStick className="h-3 w-3 mr-1" />
+                  {formatBytes(rssBytes)}
+                </Badge>
+              )}
               {instance.options?.group && (
                 <Badge variant="outline" className="text-xs border-dashed text-muted-foreground">
                   <Layers className="h-3 w-3 mr-1" />

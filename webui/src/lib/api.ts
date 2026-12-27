@@ -2,6 +2,7 @@ import type { CreateInstanceOptions, Instance } from "@/types/instance";
 import type { AppConfig } from "@/types/config";
 import type { ApiKey, CreateKeyRequest, CreateKeyResponse, KeyPermissionResponse } from "@/types/apiKey";
 import type { DownloadJob, CachedModel, ModelFormat } from "@/types/model";
+import type { MemoryStats } from "@/types/system";
 import { handleApiError } from "./errorUtils";
 
 // Adding baseURI as a prefix to support being served behind a subpath
@@ -85,6 +86,9 @@ export const serverApi = {
 
   // GET /config
   getConfig: () => apiCall<AppConfig>("/config"),
+
+  // GET /system/memory
+  getMemory: () => apiCall<MemoryStats>("/system/memory"),
 };
 
 // Backend API functions

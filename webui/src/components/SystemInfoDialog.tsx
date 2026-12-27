@@ -21,6 +21,8 @@ import {
   Info
 } from 'lucide-react'
 import { serverApi } from '@/lib/api'
+import { formatBytes } from '@/lib/utils'
+import type { MemoryStats } from '@/types/system'
 import { BackendType, type BackendTypeValue } from '@/types/instance'
 
 // Helper to get version from environment
@@ -58,6 +60,9 @@ const SystemInfoDialog: React.FC<SystemInfoDialogProps> = ({
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [showHelp, setShowHelp] = useState(false)
+  const [memoryStats, setMemoryStats] = useState<MemoryStats | null>(null)
+  const [memoryLoading, setMemoryLoading] = useState(false)
+  const [memoryError, setMemoryError] = useState<string | null>(null)
 
   // Fetch backend info
   const fetchBackendInfo = useCallback(async (backend: BackendTypeValue) => {
@@ -85,12 +90,25 @@ const SystemInfoDialog: React.FC<SystemInfoDialogProps> = ({
     }
   }, [])
 
+  const fetchMemoryStats = useCallback(async () => {
+    setMemoryLoading(true)
+    setMemoryError(null)
+    try {
+      setMemoryStats(await serverApi.getMemory())
+    } catch (err) {
+      setMemoryError(err instanceof Error ? err.message : 'Failed to fetch memory usage')
+    } finally {
+      setMemoryLoading(false)
+    }
+  }, [])
+
   // Load data when dialog opens or backend changes
   useEffect(() => {
     if (open) {
       void fetchBackendInfo(selectedBackend)
+      void fetchMemoryStats()
     }
-  }, [open, selectedBackend, fetchBackendInfo])
+  }, [open, selectedBackend, fetchBackendInfo, fetchMemoryStats])
 
   const handleBackendChange = (value: string) => {
     setSelectedBackend(value as BackendTypeValue)
@@ -224,6 +242,86 @@ const SystemInfoDialog: React.FC<SystemInfoDialogProps> = ({
                   {getAppVersion()}
                 </pre>
               </div>
+            </div>
+
+            {/* Host Memory Section - Always shown */}
+            <div className="space-y-3">
+              <div className="flex items-center gap-2">
+                <h3 className="font-semibold">Host Memory</h3>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void fetchMemoryStats()}
+                  disabled={memoryLoading}
+                  data-testid="refresh-memory-button"
+                >
+                  {memoryLoading ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <RefreshCw className="h-4 w-4" />
+                  )}
+                </Button>
+              </div>
+
+              {memoryError && (
+                <div className="flex items-center gap-2 p-4 bg-destructive/10 border border-destructive/20 rounded-lg">
+                  <AlertCircle className="h-4 w-4 text-destructive" />
+                  <span className="text-sm text-destructive">{memoryError}</span>
+                </div>
+              )}
+
+              {memoryStats && (
+                <div className="space-y-3">
+                  <div className="bg-gray-900 rounded-lg p-4 space-y-2">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-400">Total</span>
+                      <span className="text-gray-300">{formatBytes(memoryStats.host.total_bytes)}</span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-400">Used</span>
+                      <span className="text-gray-300">{formatBytes(memoryStats.host.used_bytes)} ({memoryStats.host.used_percent.toFixed(1)}%)</span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-400">Available</span>
+                      <span className="text-gray-300">{formatBytes(memoryStats.host.available_bytes)}</span>
+                    </div>
+                    <div className="h-2 rounded-full bg-gray-700 overflow-hidden">
+                      <div
+                        className="h-full bg-primary"
+                        style={{ width: `${Math.min(100, Math.max(0, memoryStats.host.used_percent))}%` }}
+                        data-testid="host-memory-bar"
+                      />
+                    </div>
+                  </div>
+
+                  {memoryStats.instances.length > 0 && (
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-sm" data-testid="instance-memory-table">
+                        <thead>
+                          <tr className="text-left text-muted-foreground">
+                            <th className="py-1 pr-4 font-medium">Instance</th>
+                            <th className="py-1 pr-4 font-medium">Status</th>
+                            <th className="py-1 font-medium">Memory (RSS)</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {memoryStats.instances.map((entry) => (
+                            <tr key={entry.name} className="border-t border-border">
+                              <td className="py-1 pr-4">{entry.name}</td>
+                              <td className="py-1 pr-4">{entry.status}</td>
+                              <td className="py-1">
+                                {entry.available && entry.rss_bytes !== null
+                                  ? formatBytes(entry.rss_bytes)
+                                  : '—'}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Backend Selection Section */}
