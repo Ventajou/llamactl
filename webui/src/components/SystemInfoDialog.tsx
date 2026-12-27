@@ -301,7 +301,9 @@ const SystemInfoDialog: React.FC<SystemInfoDialogProps> = ({
                           <tr className="text-left text-muted-foreground">
                             <th className="py-1 pr-4 font-medium">Instance</th>
                             <th className="py-1 pr-4 font-medium">Status</th>
-                            <th className="py-1 font-medium">Memory (RSS)</th>
+                            <th className="py-1 pr-4 font-medium">Memory (RSS)</th>
+                            <th className="py-1 pr-4 font-medium">Prompt tok/s</th>
+                            <th className="py-1 font-medium">Generation tok/s</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -309,10 +311,16 @@ const SystemInfoDialog: React.FC<SystemInfoDialogProps> = ({
                             <tr key={entry.name} className="border-t border-border">
                               <td className="py-1 pr-4">{entry.name}</td>
                               <td className="py-1 pr-4">{entry.status}</td>
-                              <td className="py-1">
+                              <td className="py-1 pr-4">
                                 {entry.available && entry.rss_bytes !== null
                                   ? formatBytes(entry.rss_bytes)
                                   : '—'}
+                              </td>
+                              <td className="py-1 pr-4">
+                                {entry.stats?.available ? `${entry.stats.prompt_toks_per_sec.toFixed(1)}` : '—'}
+                              </td>
+                              <td className="py-1">
+                                {entry.stats?.available ? `${entry.stats.generation_toks_per_sec.toFixed(1)}` : '—'}
                               </td>
                             </tr>
                           ))}

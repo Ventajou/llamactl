@@ -3,7 +3,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import type { Instance } from "@/types/instance";
-import { Edit, ExternalLink, FileText, Play, Square, Trash2, MoreHorizontal, Download, Boxes, Layers, MemoryStick } from "lucide-react";
+import type { InstanceStats } from "@/types/system";
+import { Edit, ExternalLink, FileText, Play, Square, Trash2, MoreHorizontal, Download, Boxes, Layers, MemoryStick, Zap } from "lucide-react";
 import LogsDialog from "@/components/LogDialog";
 import ModelsDialog from "@/components/ModelsDialog";
 import HealthBadge from "@/components/HealthBadge";
@@ -22,6 +23,8 @@ interface InstanceCardProps {
   // Resident set size of the backend process tree; undefined when
   // unavailable (not running, Docker, or remote)
   rssBytes?: number;
+  // Prompt/generation tok/s rates; undefined when unavailable
+  stats?: InstanceStats;
 }
 
 function InstanceCard({
@@ -31,6 +34,7 @@ function InstanceCard({
   deleteInstance,
   editInstance,
   rssBytes,
+  stats,
 }: InstanceCardProps) {
   const [isLogsOpen, setIsLogsOpen] = useState(false);
   const [isModelsOpen, setIsModelsOpen] = useState(false);
@@ -142,6 +146,12 @@ function InstanceCard({
                 <Badge variant="outline" className="text-xs" data-testid="instance-memory-badge" title="Resident set size of the backend process">
                   <MemoryStick className="h-3 w-3 mr-1" />
                   {formatBytes(rssBytes)}
+                </Badge>
+              )}
+              {running && stats?.available && (
+                <Badge variant="outline" className="text-xs" data-testid="instance-stats-badge" title="Prompt (prefill) and generation (decode) throughput">
+                  <Zap className="h-3 w-3 mr-1" />
+                  ↑ {stats.prompt_toks_per_sec.toFixed(1)} tok/s · ↓ {stats.generation_toks_per_sec.toFixed(1)} tok/s
                 </Badge>
               )}
               {instance.options?.group && (

@@ -26,6 +26,8 @@ For Web UI access:
 
 Running instances show their resident set size (RSS) — the backend process tree's memory, including loaded models and KV cache — on the instance card, refreshed every 30 seconds. The System Information dialog shows host RAM totals (total / used / available) and a per-instance table. Memory is only reported for locally running, non-Docker instances; Docker and remote instances show no figure.
 
+Running llama.cpp and vLLM instances also show prompt (prefill) and generation (decode) tok/s, computed from the backend's `/metrics` counters over each 30-second poll window. llama.cpp instances are started with `--metrics` automatically. Rates appear after the second poll (a baseline sample is needed) and are unavailable for MLX, custom, stopped, or remote instances.
+
 ### Theme Support
 
 - Switch between light and dark themes

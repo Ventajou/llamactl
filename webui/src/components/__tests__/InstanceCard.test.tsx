@@ -419,6 +419,36 @@ afterEach(() => {
       expect(screen.queryByTestId('instance-memory-badge')).not.toBeInTheDocument()
     })
 
+    it('shows prompt and generation tok/s for a running instance', () => {
+      render(
+        <InstanceCard
+          instance={runningInstance}
+          startInstance={mockStartInstance}
+          stopInstance={mockStopInstance}
+          deleteInstance={mockDeleteInstance}
+          editInstance={mockEditInstance}
+          stats={{ prompt_toks_per_sec: 12.34, generation_toks_per_sec: 45.67, available: true }}
+        />
+      )
+
+      expect(screen.getByTestId('instance-stats-badge')).toHaveTextContent('↑ 12.3 tok/s · ↓ 45.7 tok/s')
+    })
+
+    it('hides the stats badge when unavailable', () => {
+      render(
+        <InstanceCard
+          instance={runningInstance}
+          startInstance={mockStartInstance}
+          stopInstance={mockStopInstance}
+          deleteInstance={mockDeleteInstance}
+          editInstance={mockEditInstance}
+          stats={{ prompt_toks_per_sec: 0, generation_toks_per_sec: 0, available: false }}
+        />
+      )
+
+      expect(screen.queryByTestId('instance-stats-badge')).not.toBeInTheDocument()
+    })
+
     it('hides the badge for stopped instances even with RSS data', () => {
       render(
         <InstanceCard
